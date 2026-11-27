@@ -1,0 +1,265 @@
+
+
+<!DOCTYPE html>
+
+<html lang="de">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#080808">
+
+<title>JARVIS</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;min-height:100vh;background:#070707;color:#fff;
+
+ font-family:Arial,sans-serif;display:flex;align-items:center;
+
+ justify-content:center;overflow:hidden;
+
+}
+
+.app{text-align:center;width:100%;max-width:500px;padding:25px}
+
+h1{letter-spacing:12px;color:#ff3030;font-size:30px;text-shadow:0 0 18px #ff2020}
+
+.status{color:#999;font-size:13px;letter-spacing:3px;margin:25px}
+
+.orb{
+
+ width:210px;height:210px;margin:35px auto;border-radius:50%;
+
+ border:2px solid #ff3030;
+
+ background:radial-gradient(circle,#3c0808 0%,#120303 55%,#050505 75%);
+
+ box-shadow:0 0 25px #ff2020, inset 0 0 35px #ff2020;
+
+ animation:pulse 3s infinite;display:flex;align-items:center;justify-content:center;
+
+}
+
+.orb span{font-size:48px;color:#ff5555;text-shadow:0 0 20px red}
+
+@keyframes pulse{50%{box-shadow:0 0 55px #ff2020,inset 0 0 50px #ff2020;transform:scale(1.035)}}
+
+button{
+
+ background:#170606;color:#ff4545;border:1px solid #ff3030;
+
+ border-radius:12px;padding:15px 22px;font-size:16px;margin:7px;
+
+ box-shadow:0 0 12px #550000;
+
+}
+
+button:active{background:#500909}
+
+input{
+
+ width:100%;padding:16px;background:#111;color:white;
+
+ border:1px solid #772020;border-radius:10px;font-size:16px;margin-top:20px;
+
+}
+
+.response{
+
+ min-height:65px;margin-top:25px;padding:15px;border:1px solid #351010;
+
+ border-radius:12px;color:#ddd;line-height:1.5;background:#0d0808;
+
+}
+
+.small{color:#666;font-size:11px;margin-top:25px}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+
+ <h1>JARVIS</h1>
+
+ <div class="status" id="status">SYSTEM BEREIT</div>
+
+ <div class="orb" id="orb"><span>J</span></div>
+
+ <button onclick="startListening()">🎙️ SPRECHEN</button>
+
+ <button onclick="stopSpeaking()">🔇 STOP</button>
+
+ <input id="command" placeholder="Befehl eingeben..." 
+
+ onkeydown="if(event.key==='Enter')sendCommand()">
+
+ <button onclick="sendCommand()">SENDEN</button>
+
+ <div class="response" id="response">
+
+ Guten Tag. Wie kann ich Ihnen helfen?
+
+ </div>
+
+ <div class="small">J.A.R.V.I.S. MOBILE INTERFACE · VERSION 1.0</div>
+
+</div>
+
+<script>
+
+const statusText=document.getElementById("status");
+
+const responseBox=document.getElementById("response");
+
+const input=document.getElementById("command");
+
+function speak(text){
+
+ if(!("speechSynthesis" in window))return;
+
+ speechSynthesis.cancel();
+
+ const speech=new SpeechSynthesisUtterance(text);
+
+ speech.lang="de-DE";
+
+ speech.rate=1;
+
+ speech.pitch=0.85;
+
+ speechSynthesis.speak(speech);
+
+}
+
+function answer(text){
+
+ responseBox.textContent=text;
+
+ statusText.textContent="ANTWORT WIRD AUSGEGEBEN";
+
+ speak(text);
+
+ speechSynthesis.onvoiceschanged=()=>{};
+
+ setTimeout(()=>statusText.textContent="SYSTEM BEREIT",2500);
+
+}
+
+function sendCommand(){
+
+ const command=input.value.trim().toLowerCase();
+
+ if(!command)return;
+
+ input.value="";
+
+ if(command.includes("hallo")||command.includes("hey")){
+
+  answer("Guten Tag. Ich bin Jarvis. Wie kann ich helfen?");
+
+ }
+
+ else if(command.includes("uhrzeit")){
+
+  answer("Es ist "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr.");
+
+ }
+
+ else if(command.includes("datum")){
+
+  answer("Heute ist der "+new Date().toLocaleDateString("de-DE")+".");
+
+ }
+
+ else if(command.includes("wie geht")){
+
+  answer("Danke der Nachfrage. Alle Systeme sind bereit.");
+
+ }
+
+ else if(command.includes("wer bist")){
+
+  answer("Ich bin Jarvis, dein persönlicher mobiler Assistent.");
+
+ }
+
+ else if(command.includes("witz")){
+
+  answer("Warum können Geister so schlecht lügen? Weil man durch sie hindurchsehen kann.");
+
+ }
+
+ else if(command.includes("danke")){
+
+  answer("Gern geschehen.");
+
+ }
+
+ else{
+
+  answer("Diesen Befehl kenne ich noch nicht. Meine intelligente KI-Anbindung wird später ergänzt.");
+
+ }
+
+}
+
+function startListening(){
+
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!Recognition){
+
+  answer("Spracherkennung wird in diesem Browser leider nicht unterstützt. Bitte verwende die Texteingabe.");
+
+  return;
+
+ }
+
+ const recognition=new Recognition();
+
+ recognition.lang="de-DE";
+
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>statusText.textContent="ICH HÖRE ZU...";
+
+ recognition.onresult=(event)=>{
+
+  input.value=event.results[0][0].transcript;
+
+  sendCommand();
+
+ };
+
+ recognition.onerror=()=>statusText.textContent="MIKROFON NICHT VERFÜGBAR";
+
+ recognition.onend=()=>statusText.textContent="SYSTEM BEREIT";
+
+ recognition.start();
+
+}
+
+function stopSpeaking(){
+
+ speechSynthesis.cancel();
+
+ statusText.textContent="SPRACHAUSGABE GESTOPPT";
+
+}
+
+</script>
+
+</body>
+
+</html>
